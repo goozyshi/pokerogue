@@ -15,6 +15,7 @@ import i18next from "i18next";
 
 export class CommandUiHandler extends UiHandler {
   private commandsContainer: Phaser.GameObjects.Container;
+  private commandTexts: Phaser.GameObjects.Text[] = [];
   private cursorObj: Phaser.GameObjects.Image | null;
 
   private teraButton: Phaser.GameObjects.Sprite;
@@ -52,6 +53,28 @@ export class CommandUiHandler extends UiHandler {
     });
     this.commandsContainer.add(this.teraButton);
 
+    this.teraButton.setInteractive();
+    this.teraButton.on("pointerdown", () => {
+      if (!this.active || !this.teraButton.visible) {
+        return;
+      }
+      this.setCursor(Command.TERA);
+      this.toggleTeraButton();
+      this.processInput(Button.ACTION);
+    });
+    this.teraButton.on("pointerover", () => {
+      if (!this.active || !this.teraButton.visible) {
+        return;
+      }
+      this.setMouseCursorStyle("pointer");
+      this.setCursor(Command.TERA);
+      this.toggleTeraButton();
+    });
+    this.teraButton.on("pointerout", () => {
+      this.setMouseCursorStyle("default");
+    });
+
+    this.commandTexts = [];
     for (let c = 0; c < commands.length; c++) {
       const commandText = addTextObject(
         c % 2 === 0 ? 0 : 55.8,
@@ -60,6 +83,32 @@ export class CommandUiHandler extends UiHandler {
         TextStyle.WINDOW_BATTLE_COMMAND,
       );
       commandText.setName(commands[c]);
+      commandText.setInteractive();
+      const cmdIndex = c;
+      commandText.on("pointerdown", () => {
+        if (!this.active) {
+          return;
+        }
+        if (this.getCursor() === Command.TERA) {
+          this.toggleTeraButton();
+        }
+        this.setCursor(cmdIndex);
+        this.processInput(Button.ACTION);
+      });
+      commandText.on("pointerover", () => {
+        if (!this.active) {
+          return;
+        }
+        this.setMouseCursorStyle("pointer");
+        if (this.getCursor() === Command.TERA) {
+          this.toggleTeraButton();
+        }
+        this.setCursor(cmdIndex);
+      });
+      commandText.on("pointerout", () => {
+        this.setMouseCursorStyle("default");
+      });
+      this.commandTexts.push(commandText);
       this.commandsContainer.add(commandText);
     }
   }
@@ -247,6 +296,7 @@ export class CommandUiHandler extends UiHandler {
     this.commandsContainer.setVisible(false);
     this.getUi().getMessageHandler().clearText();
     this.eraseCursor();
+    this.setMouseCursorStyle("default");
   }
 
   eraseCursor(): void {

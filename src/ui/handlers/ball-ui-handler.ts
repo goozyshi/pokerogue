@@ -58,6 +58,38 @@ export class BallUiHandler extends UiHandler {
     this.countsText.setLineSpacing(this.scale * 72);
     this.pokeballSelectContainer.add(this.countsText);
 
+    this.pokeballSelectBg.setInteractive(
+      new Phaser.Geom.Rectangle(0, 0, this.pokeballSelectBg.width, this.pokeballSelectBg.height),
+      Phaser.Geom.Rectangle.Contains,
+    );
+    this.pokeballSelectBg.on("pointerdown", (_pointer: Phaser.Input.Pointer, _localX: number, localY: number) => {
+      if (!this.active) {
+        return;
+      }
+      const pokeballTypeCount = Object.keys(globalScene.pokeballCounts).length;
+      const cursorIndex = Math.floor((localY - 15) / (96 * this.scale));
+      if (cursorIndex >= 0 && cursorIndex <= pokeballTypeCount) {
+        this.setCursor(cursorIndex);
+        this.processInput(Button.ACTION);
+      }
+    });
+    this.pokeballSelectBg.on("pointermove", (_pointer: Phaser.Input.Pointer, _localX: number, localY: number) => {
+      if (!this.active) {
+        return;
+      }
+      const pokeballTypeCount = Object.keys(globalScene.pokeballCounts).length;
+      const cursorIndex = Math.floor((localY - 15) / (96 * this.scale));
+      if (cursorIndex >= 0 && cursorIndex <= pokeballTypeCount) {
+        this.setCursor(cursorIndex);
+      }
+    });
+    this.pokeballSelectBg.on("pointerover", () => {
+      this.setMouseCursorStyle("pointer");
+    });
+    this.pokeballSelectBg.on("pointerout", () => {
+      this.setMouseCursorStyle("default");
+    });
+
     this.setCursor(0);
   }
 
@@ -139,6 +171,7 @@ export class BallUiHandler extends UiHandler {
     super.clear();
     this.pokeballSelectContainer.setVisible(false);
     this.eraseCursor();
+    this.setMouseCursorStyle("default");
   }
 
   eraseCursor() {

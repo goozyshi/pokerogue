@@ -160,6 +160,38 @@ export class MenuUiHandler extends MessageUiHandler {
 
     this.menuContainer.add(this.optionSelectText);
 
+    this.menuBg.setInteractive(
+      new Phaser.Geom.Rectangle(0, 0, this.menuBg.width, this.menuBg.height),
+      Phaser.Geom.Rectangle.Contains,
+    );
+    this.menuBg.on("pointerdown", (_pointer: Phaser.Input.Pointer, _localX: number, localY: number) => {
+      if (!this.active) {
+        return;
+      }
+      const itemHeight = 96 * this.scale;
+      const cursorIndex = Math.floor((localY - 6) / itemHeight);
+      if (cursorIndex >= 0 && cursorIndex < this.menuOptions.length) {
+        this.setCursor(cursorIndex);
+        this.processInput(Button.ACTION);
+      }
+    });
+    this.menuBg.on("pointermove", (_pointer: Phaser.Input.Pointer, _localX: number, localY: number) => {
+      if (!this.active) {
+        return;
+      }
+      const itemHeight = 96 * this.scale;
+      const cursorIndex = Math.floor((localY - 6) / itemHeight);
+      if (cursorIndex >= 0 && cursorIndex < this.menuOptions.length) {
+        this.setCursor(cursorIndex);
+      }
+    });
+    this.menuBg.on("pointerover", () => {
+      this.setMouseCursorStyle("pointer");
+    });
+    this.menuBg.on("pointerout", () => {
+      this.setMouseCursorStyle("default");
+    });
+
     ui.add(this.menuContainer);
 
     this.menuMessageBoxContainer = globalScene.add.container(0, 130);
@@ -810,6 +842,13 @@ export class MenuUiHandler extends MessageUiHandler {
     this.menuContainer.setVisible(false);
     this.bgmBar.toggleBgmBar(false);
     this.eraseCursor();
+    if (this.menuBg) {
+      this.menuBg.off("pointerdown");
+      this.menuBg.off("pointermove");
+      this.menuBg.off("pointerover");
+      this.menuBg.off("pointerout");
+    }
+    this.setMouseCursorStyle("default");
   }
 
   eraseCursor() {

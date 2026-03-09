@@ -140,6 +140,10 @@ export abstract class AbstractOptionSelectUiHandler extends UiHandler {
     );
     this.optionSelectBg.width = Math.max(this.optionSelectText.displayWidth + 24, this.getWindowWidth());
     this.optionSelectBg.height = this.getWindowHeight();
+    this.optionSelectBg.setInteractive(
+      new Phaser.Geom.Rectangle(0, 0, this.optionSelectBg.width, this.optionSelectBg.height),
+      Phaser.Geom.Rectangle.Contains,
+    );
     this.optionSelectTextContainer.setPosition(
       this.optionSelectBg.x - this.optionSelectBg.width + 12 + 24 * this.scale,
       this.optionSelectBg.y - this.optionSelectBg.height + 2 + 42 * this.scale,
@@ -212,7 +216,55 @@ export abstract class AbstractOptionSelectUiHandler extends UiHandler {
       this.config?.options[this.unskippedIndices[this.fullCursor]]?.onHover?.();
     }
 
+    this.optionSelectBg.off("pointerdown");
+    this.optionSelectBg.off("pointermove");
+    this.optionSelectBg.off("pointerover");
+    this.optionSelectBg.off("pointerout");
+    this.optionSelectBg.on("pointerdown", (_pointer: Phaser.Input.Pointer, _localX: number, localY: number) => {
+      if (!this.active || this.blockInput) {
+        return;
+      }
+      const targetFullCursor = this.getFullCursorFromLocalY(localY);
+      if (targetFullCursor >= 0) {
+        this.setCursor(targetFullCursor);
+        this.processInput(Button.ACTION);
+      }
+    });
+    this.optionSelectBg.on("pointermove", (_pointer: Phaser.Input.Pointer, _localX: number, localY: number) => {
+      if (!this.active || this.blockInput) {
+        return;
+      }
+      const targetFullCursor = this.getFullCursorFromLocalY(localY);
+      if (targetFullCursor >= 0) {
+        this.setCursor(targetFullCursor);
+        if (this.config?.supportHover) {
+          this.config?.options[this.unskippedIndices[this.fullCursor]]?.onHover?.();
+        }
+      }
+    });
+    this.optionSelectBg.on("pointerover", () => {
+      this.setMouseCursorStyle("pointer");
+    });
+    this.optionSelectBg.on("pointerout", () => {
+      this.setMouseCursorStyle("default");
+    });
+
     return true;
+  }
+
+  private getFullCursorFromLocalY(localY: number): number {
+    const itemHeight = 114 * this.scale - 3;
+    const startY = 102 * this.scale;
+    const visibleLine = Math.floor((localY - startY) / itemHeight);
+    if (visibleLine < 0) {
+      return -1;
+    }
+    const targetIndex = visibleLine + this.scrollCursor - (this.scrollCursor ? 1 : 0);
+    const fullCursor = this.unskippedIndices.indexOf(targetIndex);
+    if (fullCursor >= 0 && fullCursor < this.unskippedIndices.length) {
+      return fullCursor;
+    }
+    return -1;
   }
 
   processInput(button: Button): boolean {
@@ -422,6 +474,13 @@ export abstract class AbstractOptionSelectUiHandler extends UiHandler {
     this.fullCursor = 0;
     this.scrollCursor = 0;
     this.eraseCursor();
+    if (this.optionSelectBg) {
+      this.optionSelectBg.off("pointerdown");
+      this.optionSelectBg.off("pointermove");
+      this.optionSelectBg.off("pointerover");
+      this.optionSelectBg.off("pointerout");
+    }
+    this.setMouseCursorStyle("default");
   }
 
   eraseCursor() {

@@ -25,6 +25,7 @@ export class TargetSelectUiHandler extends UiHandler {
   private targetFlashTween: Phaser.Tweens.Tween | null;
   private enemyModifiers: ModifierBar;
   private targetBattleInfoMoveTween: Phaser.Tweens.Tween[] = [];
+  private targetInteractivePokemons: Pokemon[] = [];
 
   constructor() {
     super(UiMode.TARGET_SELECT);
@@ -55,6 +56,8 @@ export class TargetSelectUiHandler extends UiHandler {
     }
 
     this.enemyModifiers = globalScene.getModifierBar(true);
+
+    this.setupTargetPointerEvents();
 
     // If default targets are specified, use them instead
     // TODO: This logic should emphatically _not_ be done inside a UI handler
@@ -221,8 +224,60 @@ export class TargetSelectUiHandler extends UiHandler {
     }
   }
 
+  private setupTargetPointerEvents(): void {
+    this.clearTargetPointerEvents();
+    for (const targetIndex of this.targets) {
+      const pokemon = globalScene.getField()[targetIndex];
+      if (!pokemon) {
+        continue;
+      }
+      pokemon.setInteractive(
+        new Phaser.Geom.Rectangle(-40, -80, 80, 80),
+        Phaser.Geom.Rectangle.Contains,
+      );
+      const tIdx = targetIndex;
+      pokemon.on("pointerdown", () => {
+        if (!this.active) {
+          return;
+        }
+        if (this.targets.includes(tIdx)) {
+          this.setCursor(tIdx);
+          this.processInput(Button.ACTION);
+        }
+      });
+      pokemon.on("pointerover", () => {
+        if (!this.active) {
+          return;
+        }
+        this.setMouseCursorStyle("pointer");
+        if (!this.isMultipleTargets && this.targets.includes(tIdx)) {
+          this.setCursor(tIdx);
+        }
+      });
+      pokemon.on("pointerout", () => {
+        this.setMouseCursorStyle("default");
+      });
+      this.targetInteractivePokemons.push(pokemon);
+    }
+  }
+
+  private clearTargetPointerEvents(): void {
+    for (const pokemon of this.targetInteractivePokemons) {
+      if (!pokemon) {
+        continue;
+      }
+      pokemon.off("pointerdown");
+      pokemon.off("pointerover");
+      pokemon.off("pointerout");
+      pokemon.disableInteractive();
+    }
+    this.targetInteractivePokemons = [];
+    this.setMouseCursorStyle("default");
+  }
+
   clear() {
     super.clear();
     this.eraseCursor();
+    this.clearTargetPointerEvents();
   }
 }

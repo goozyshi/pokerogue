@@ -359,6 +359,26 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
           .setText(pokemonMove.getName())
           .setName(pokemonMove.getName())
           .setColor(this.getMoveColor(pokemon, pokemonMove) ?? moveText.style.color);
+
+        moveText.setInteractive();
+        const idx = moveIndex;
+        moveText.on("pointerdown", () => {
+          if (!this.active) {
+            return;
+          }
+          this.setCursor(idx);
+          this.processInput(Button.ACTION);
+        });
+        moveText.on("pointerover", () => {
+          if (!this.active) {
+            return;
+          }
+          this.setMouseCursorStyle("pointer");
+          this.setCursor(idx);
+        });
+        moveText.on("pointerout", () => {
+          this.setMouseCursorStyle("default");
+        });
       }
 
       this.movesContainer.add(moveText);
@@ -410,6 +430,7 @@ export class FightUiHandler extends UiHandler implements InfoToggle {
     this.moveInfoOverlay.clear();
     messageHandler.bg.setVisible(true);
     this.eraseCursor();
+    this.setMouseCursorStyle("default");
     this.active = false;
   }
 

@@ -317,6 +317,29 @@ export class PartyUiHandler extends MessageUiHandler {
 
     this.partyCancelButton = partyCancelButton;
 
+    partyCancelButton.partyCancelBg.setInteractive();
+    partyCancelButton.partyCancelBg.on("pointerdown", () => {
+      if (!this.active) {
+        return;
+      }
+      if (this.cursor !== 6) {
+        this.setCursor(6);
+      }
+      this.processInput(Button.ACTION);
+    });
+    partyCancelButton.partyCancelBg.on("pointerover", () => {
+      if (!this.active) {
+        return;
+      }
+      this.setMouseCursorStyle("pointer");
+      if (this.cursor !== 6) {
+        this.setCursor(6);
+      }
+    });
+    partyCancelButton.partyCancelBg.on("pointerout", () => {
+      this.setMouseCursorStyle("default");
+    });
+
     this.optionsContainer = globalScene.add.container(globalScene.scaledCanvas.width - 1, -1);
     partyContainer.add(this.optionsContainer);
 
@@ -1215,6 +1238,29 @@ export class PartyUiHandler extends MessageUiHandler {
       if (this.cursor === slotIndex) {
         partySlot.select();
       }
+
+      partySlot.slotBg.setInteractive();
+      partySlot.slotBg.on("pointerdown", () => {
+        if (!this.active) {
+          return;
+        }
+        if (this.cursor !== slotIndex) {
+          this.setCursor(slotIndex);
+        }
+        this.processInput(Button.ACTION);
+      });
+      partySlot.slotBg.on("pointerover", () => {
+        if (!this.active) {
+          return;
+        }
+        this.setMouseCursorStyle("pointer");
+        if (this.cursor !== slotIndex) {
+          this.setCursor(slotIndex);
+        }
+      });
+      partySlot.slotBg.on("pointerout", () => {
+        this.setMouseCursorStyle("default");
+      });
     }
   }
 
@@ -1705,6 +1751,26 @@ export class PartyUiHandler extends MessageUiHandler {
 
       optionText.setText(`[shadow]${optionText.text}[/shadow]`);
 
+      const cursorIdx = this.options.length - 1 - o;
+      optionText.setInteractive();
+      optionText.on("pointerdown", () => {
+        if (!this.active || !this.optionsMode) {
+          return;
+        }
+        this.setCursor(cursorIdx);
+        this.processInput(Button.ACTION);
+      });
+      optionText.on("pointerover", () => {
+        if (!this.active || !this.optionsMode) {
+          return;
+        }
+        this.setMouseCursorStyle("pointer");
+        this.setCursor(cursorIdx);
+      });
+      optionText.on("pointerout", () => {
+        this.setMouseCursorStyle("default");
+      });
+
       optionTexts.push(optionText);
 
       widestOptionWidth = Math.max(optionText.displayWidth, widestOptionWidth);
@@ -1867,6 +1933,7 @@ export class PartyUiHandler extends MessageUiHandler {
     this.moveInfoOverlay.clear();
     this.partyContainer.setVisible(false);
     this.clearPartySlots();
+    this.setMouseCursorStyle("default");
   }
 
   clearPartySlots() {
@@ -1882,7 +1949,7 @@ class PartySlot extends Phaser.GameObjects.Container {
   private isBenched: boolean;
   private pokemon: PlayerPokemon;
 
-  private slotBg: Phaser.GameObjects.Image;
+  public slotBg: Phaser.GameObjects.Image;
   private slotPb: Phaser.GameObjects.Sprite;
   public slotName: Phaser.GameObjects.Text;
   public slotHpLabel: Phaser.GameObjects.Image;
@@ -2210,7 +2277,7 @@ class PartySlot extends Phaser.GameObjects.Container {
 
 class PartyCancelButton extends Phaser.GameObjects.Container {
   private selected: boolean;
-  private partyCancelBg: Phaser.GameObjects.Sprite;
+  public partyCancelBg: Phaser.GameObjects.Sprite;
   private partyCancelPb: Phaser.GameObjects.Sprite;
 
   constructor(x: number, y: number) {
